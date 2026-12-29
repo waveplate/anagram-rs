@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ANAGRAM-RS</title>
+  <link rel="stylesheet" href="style.css?v=20261104.1">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 100 100%22><rect width=%22100%22 height=%22100%22 fill=%22%23000%22/><text y=%22.75em%22 x=%225%22 fill=%22%230f0%22 font-family=%22monospace%22 font-size=%2280%22 font-weight=%22bold%22>⚡</text></svg>">
+</head>
+<body>
+  <!-- Windows 98 / Winamp Style Main Window -->
+  <div class="winamp-window">
+    <!-- Title Bar -->
+    <header class="title-bar">
+      <div class="title-bar-text">
+        <span class="title-bolt">⚡</span>
+        <span class="title-name">ANAGRAM-RS</span>
+        <span class="title-meta">[WASM SIMD SOLVER v1.0]</span>
+      </div>
+      <div class="title-bar-controls">
+        <div class="lcd-status-badge" id="status-badge">
+          <span class="lcd-dot" id="status-dot"></span>
+          <span id="status-text">INITIALIZING...</span>
+        </div>
+        <div class="title-btn-box">
+          <button class="win-btn win-btn-sm" id="btn-about" title="About">?</button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Workspace (Fit to 100vh) -->
+    <div class="workspace">
+      <!-- Left Panel: Controls -->
+      <aside class="left-panel">
+        <!-- Input & LCD Readout -->
+        <div class="group-box">
+          <div class="group-title">TARGET PHRASE</div>
+          <div class="input-wrapper">
+            <input 
+              type="text" 
+              id="phrase-input" 
+              class="win-input phrase-input" 
+              placeholder="ENTER PHRASE..." 
+              value="listen silent"
+              autocomplete="off"
+              spellcheck="false"
+              autofocus
+            >
+            <button class="win-btn win-btn-clear" id="btn-clear" title="Clear phrase">✕</button>
+          </div>
+          <div class="char-tally-container" id="char-tally"></div>
+          <button class="win-btn btn-solve" id="btn-solve" disabled>
+            ▶ FIND ANAGRAMS
+          </button>
+        </div>
+
+        <!-- Sliders Group -->
+        <div class="group-box">
+          <div class="group-title">PARAMETERS</div>
+
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <span>MIN WORDS</span>
+              <span class="lcd-num" id="min-words-val">1</span>
+            </div>
+            <input type="range" id="min-words" min="1" max="12" value="1" class="win-slider">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <span>MAX WORDS</span>
+              <span class="lcd-num" id="max-words-val">3</span>
+            </div>
+            <input type="range" id="max-words" min="1" max="12" value="3" class="win-slider">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <span>MIN WORD LEN</span>
+              <span class="lcd-num" id="min-word-len-val">1</span>
+            </div>
+            <input type="range" id="min-word-len" min="1" max="32" value="1" class="win-slider">
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-line">
+              <span>MAX WORD LEN</span>
+              <span class="lcd-num" id="max-word-len-val">32</span>
+            </div>
+            <input type="range" id="max-word-len" min="1" max="32" value="32" class="win-slider">
+          </div>
+
+          <div class="mini-form-row">
+            <label for="max-solutions">MAX SOLS</label>
+            <input type="number" id="max-solutions" class="win-input win-input-sm" value="1000000" step="100000">
+          </div>
+
+          <div class="mini-form-row">
+            <label for="timeout-seconds">TIME LIMIT</label>
+            <input type="number" id="timeout-seconds" class="win-input win-input-sm" value="30" min="1" step="1">
+          </div>
+
+          <div class="mini-form-row">
+            <label for="score-mode">SCORING</label>
+            <select id="score-mode" class="win-select win-input-sm">
+              <option value="average">Average</option>
+              <option value="adjusted" selected>Adjusted (Default, Favors Longer)</option>
+              <option value="word">Word Score (Weakest Link)</option>
+            </select>
+          </div>
+
+        </div>
+
+        <!-- Filters & Toggles -->
+        <div class="group-box">
+          <div class="group-title">WORD FILTERS</div>
+          
+          <div class="filter-input-row">
+            <label for="include-any-words">INCLUDE ANY (OR - space/comma)</label>
+            <input type="text" id="include-any-words" class="win-input win-input-sm" placeholder="e.g. listen, silent">
+          </div>
+
+          <div class="filter-input-row">
+            <label for="include-words">FORCE ALL (AND - pre-subtract)</label>
+            <input type="text" id="include-words" class="win-input win-input-sm" placeholder="e.g. rust">
+            <div class="input-hint" id="include-hint"></div>
+          </div>
+
+          <div class="filter-input-row">
+            <label for="exclude-words">EXCLUDE (space/comma)</label>
+            <input type="text" id="exclude-words" class="win-input win-input-sm" placeholder="e.g. bad, test">
+            <div class="input-hint" id="exclude-hint"></div>
+          </div>
+
+          <div class="filter-input-row">
+            <label for="extra-words">EXTRA WORDS</label>
+            <input type="text" id="extra-words" class="win-input win-input-sm" placeholder="e.g. customword">
+          </div>
+
+          <!-- Toggles Grid -->
+          <div class="checkbox-grid">
+            <label class="win-checkbox-label">
+              <input type="checkbox" id="no-consonants" checked>
+              <span>Require Vowels</span>
+            </label>
+            <label class="win-checkbox-label">
+              <input type="checkbox" id="use-scoring" checked>
+              <span>Score & Sort</span>
+            </label>
+            <label class="win-checkbox-label">
+              <input type="checkbox" id="frequent-first" checked>
+              <span>Frequent First</span>
+            </label>
+            <label class="win-checkbox-label">
+              <input type="checkbox" id="linguistic-reorder" checked>
+              <span>Linguistic Order</span>
+            </label>
+            <label class="win-checkbox-label">
+              <input type="checkbox" id="unlimited-search">
+              <span>No Time / Result Limits</span>
+            </label>
+            <label class="win-checkbox-label">
+              <input type="checkbox" id="include-frequency-words">
+              <span>Frequency List Is Wordlist</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Combinable Wordlists -->
+        <div class="group-box">
+          <div class="group-title-with-actions">
+            <span>WORDLISTS · CHECKED LISTS ARE COMBINED</span>
+            <div class="title-action-btns">
+              <button class="win-btn win-btn-xs" id="btn-wordlists-none" type="button" title="Uncheck all wordlists">NONE</button>
+              <button class="win-btn win-btn-xs" id="btn-wordlists-default" type="button" title="Reset to Top English Words (100k)">DEFAULT</button>
+            </div>
+          </div>
+          <div class="source-checklist" id="wordlist-options">
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglish100k" checked><span class="source-name">Top English Words</span><small>100k</small><button class="btn-only-wordlist" type="button" data-value="topEnglish100k" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglish1m"><span class="source-name">Top English Words</span><small>905k</small><button class="btn-only-wordlist" type="button" data-value="topEnglish1m" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishNouns500k"><span class="source-name">Top English Nouns</span><small>467k</small><button class="btn-only-wordlist" type="button" data-value="topEnglishNouns500k" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishVerbs100k"><span class="source-name">Top English Verbs</span><small>96k</small><button class="btn-only-wordlist" type="button" data-value="topEnglishVerbs100k" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishAdjs100k"><span class="source-name">Top English Adjectives</span><small>98k</small><button class="btn-only-wordlist" type="button" data-value="topEnglishAdjs100k" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishAdvs10k"><span class="source-name">Top English Adverbs</span><small>10k</small><button class="btn-only-wordlist" type="button" data-value="topEnglishAdvs10k" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishProns10k"><span class="source-name">Top English Pronouns</span><small>9k</small><button class="btn-only-wordlist" type="button" data-value="topEnglishProns10k" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishNums500"><span class="source-name">Top English Numbers</span><small>402</small><button class="btn-only-wordlist" type="button" data-value="topEnglishNums500" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishConjs500"><span class="source-name">Top English Conjunctions</span><small>467</small><button class="btn-only-wordlist" type="button" data-value="topEnglishConjs500" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishDets500"><span class="source-name">Top English Determiners</span><small>480</small><button class="btn-only-wordlist" type="button" data-value="topEnglishDets500" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishPrts500"><span class="source-name">Top English Particles</span><small>465</small><button class="btn-only-wordlist" type="button" data-value="topEnglishPrts500" title="Select only this wordlist">ONLY</button></label>
+            <label class="source-option"><input class="wordlist-checkbox" type="checkbox" value="topEnglishAdps500"><span class="source-name">Top English Adpositions</span><small>456</small><button class="btn-only-wordlist" type="button" data-value="topEnglishAdps500" title="Select only this wordlist">ONLY</button></label>
+          </div>
+          <div class="custom-source-list" id="custom-wordlist-list"></div>
+          <label class="win-btn win-btn-sm file-button" for="custom-wordlist-upload">+ ADD WORDLIST</label>
+          <input type="file" id="custom-wordlist-upload" class="hidden-file-input" accept=".txt" multiple>
+        </div>
+
+        <!-- Frequency ranking source -->
+        <div class="group-box">
+          <div class="group-title">FREQUENCY LIST · SCORING / ORDER ONLY</div>
+          <select id="frequency-select" class="win-select">
+            <option value="topEnglish100k" selected>Top English Words (100k)</option>
+            <option value="topEnglish1m">Top English Words (905k)</option>
+            <option value="topEnglishNouns500k">Top English Nouns (467k)</option>
+            <option value="topEnglishVerbs100k">Top English Verbs (96k)</option>
+            <option value="topEnglishAdjs100k">Top English Adjectives (98k)</option>
+            <option value="topEnglishAdvs10k">Top English Adverbs (10k)</option>
+            <option value="topEnglishProns10k">Top English Pronouns (9k)</option>
+            <option value="custom">Custom Frequency File...</option>
+          </select>
+          <input type="file" id="custom-frequency-upload" class="win-input source-upload" accept=".txt">
+          <div class="input-hint" id="frequency-file-name"></div>
+        </div>
+
+        <details class="group-box advanced-section">
+          <summary class="advanced-summary">ADVANCED · REGEX FILTERS</summary>
+          <div class="advanced-content">
+            <div class="filter-input-row">
+              <label for="positive-regex">POSITIVE REGEX · ALL MUST MATCH</label>
+              <textarea id="positive-regex" class="win-input win-input-sm advanced-textarea" rows="2" spellcheck="false" placeholder="one pattern per line"></textarea>
+            </div>
+            <div class="filter-input-row">
+              <label for="negative-regex">NEGATIVE REGEX · NONE MAY MATCH</label>
+              <textarea id="negative-regex" class="win-input win-input-sm advanced-textarea" rows="2" spellcheck="false" placeholder="one pattern per line"></textarea>
+            </div>
+            <div class="input-hint">PATTERNS MATCH THE COMPLETE ANAGRAM PHRASE</div>
+          </div>
+        </details>
+      </aside>
+
+      <!-- Right Panel: Results Viewport (Exact 100vh fitted, zero scrollbar) -->
+      <section class="right-panel">
+        <!-- Top Toolbar & Winamp LCD Display -->
+        <div class="toolbar-panel">
+          <!-- Winamp Style LCD Screen -->
+          <div class="lcd-screen" id="lcd-screen">
+            <div class="lcd-main">
+              <span class="lcd-label">ANAGRAMS:</span>
+              <span class="lcd-value" id="results-count">0</span>
+              <span class="lcd-sep">|</span>
+              <span class="lcd-label">TIME:</span>
+              <span class="lcd-value" id="results-time">0.0ms</span>
+              <span class="lcd-sep">|</span>
+              <span class="lcd-label">DICT:</span>
+              <span class="lcd-value" id="dict-count">105k</span>
+              <span class="lcd-sep">|</span>
+              <span class="lcd-label">FREQ:</span>
+              <span class="lcd-value" id="freq-count">333k</span>
+            </div>
+            <div class="lcd-sub">
+              <span id="lcd-mode-display">MODE: ADJUSTED</span>
+              <span id="lcd-selection-display">[ 0 SELECTED ]</span>
+            </div>
+            <div class="lcd-searching-indicator" id="lcd-searching-indicator">
+              <span class="title-bolt">⚡</span>
+              <span>[ SEARCHING... ]</span>
+              <span class="title-bolt">⚡</span>
+            </div>
+          </div>
+
+          <!-- Actions Toolbar -->
+          <div class="actions-bar">
+            <div class="filter-tools">
+              <input 
+                type="text" 
+                id="results-search" 
+                class="win-input win-input-sm search-filter-input" 
+                placeholder="FILTER IN RESULTS... (PRESS ENTER TO ADD PILL)"
+              >
+              <label class="toggle-control regex-toggle" title="Regex mode for filter input and pills">
+                <input type="checkbox" id="filter-regex-mode">
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                <span>REGEX</span>
+              </label>
+              <div class="filter-pills-container" id="filter-pills-container"></div>
+              <div class="tabs-bar" id="tabs-container"></div>
+              <label class="toggle-control" title="Mix every word-count tier and sort the combined view by score">
+                <input type="checkbox" id="mix-word-counts">
+                <span class="toggle-track" aria-hidden="true"><span class="toggle-thumb"></span></span>
+                <span>MIX BY SCORE</span>
+              </label>
+            </div>
+
+            <div class="view-tools">
+              <button class="win-btn win-btn-sm active" id="btn-toggle-word-explorer" type="button" aria-expanded="true">
+                WORDS (<span id="unique-words-count">0</span>)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="results-area">
+          <!-- Results Column: Spans ONLY the width of results box (excluding word explorer) -->
+          <div class="results-column">
+            <!-- Sub-row: Action Buttons Bar -->
+            <div class="results-actions-bar">
+              <div class="batch-tools">
+                <button class="win-btn win-btn-sm" id="btn-copy-selected" disabled title="Copy highlighted anagrams">
+                  COPY SELECTED (<span id="selected-count">0</span>)
+                </button>
+                <button class="win-btn win-btn-sm" id="btn-clear-selection" disabled title="Clear highlighted selection">
+                  ✕ CLEAR
+                </button>
+                <button class="win-btn win-btn-sm" id="btn-copy-all" title="Copy all results">COPY ALL</button>
+                <button class="win-btn win-btn-sm" id="btn-export-txt" title="Export as TXT">TXT</button>
+                <button class="win-btn win-btn-sm" id="btn-export-json" title="Export as JSON">JSON</button>
+              </div>
+            </div>
+
+            <!-- Results Grid Viewport (Fitted to available height, auto page size) -->
+            <div class="results-viewport" id="results-viewport">
+              <div class="results-grid status-grid" id="results-grid">
+                <div class="empty-msg">
+                  [ ENTER PHRASE AND CLICK "FIND ANAGRAMS" ]
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <aside class="word-explorer-panel open" id="word-explorer-panel" aria-hidden="false">
+            <div class="word-explorer-header">
+              <div>
+                <div class="word-explorer-title">WORD EXPLORER</div>
+                <div class="word-explorer-order">LONGEST FIRST · THEN FREQUENCY</div>
+              </div>
+              <button class="win-btn win-btn-sm" id="btn-close-word-explorer" type="button" title="Close word explorer">✕</button>
+            </div>
+            <div class="word-filter-summary" id="word-filter-summary">NO WORD FILTERS · MATCH ALL</div>
+            <button class="win-btn win-btn-sm" id="btn-clear-word-filters" type="button" disabled>✕ CLEAR WORDS</button>
+            <div class="word-explorer-list" id="word-explorer-list"></div>
+          </aside>
+        </div>
+
+        <!-- Bottom Status & Pagination Bar -->
+        <footer class="bottom-bar">
+          <div class="page-controls">
+            <button class="win-btn win-btn-sm" id="btn-first-page" title="First page (Home)">|◀</button>
+            <button class="win-btn win-btn-sm" id="btn-jump-prev-10" title="Jump -10 pages (Page Up)">◀◀</button>
+            <button class="win-btn win-btn-sm" id="btn-prev-page" title="Previous page (Left Arrow)">◀</button>
+            <div class="page-lcd-box">
+              <span class="page-lcd-label">PAGE</span>
+              <input type="number" id="page-jump-input" class="page-jump-input" min="1" value="1" title="Type page number and press Enter to jump">
+              <span class="page-lcd-label">/</span>
+              <span class="page-lcd-val" id="total-pages-display">1</span>
+            </div>
+            <button class="win-btn win-btn-sm" id="btn-next-page" title="Next page (Right Arrow)">▶</button>
+            <button class="win-btn win-btn-sm" id="btn-jump-next-10" title="Jump +10 pages (Page Down)">▶▶</button>
+            <button class="win-btn win-btn-sm" id="btn-last-page" title="Last page (End)">▶|</button>
+          </div>
+          <div class="status-hint">
+            <span>TIP: CLICK ANY ANAGRAM TO HIGHLIGHT &amp; BATCH COPY</span>
+          </div>
+        </footer>
+      </section>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast-win" id="toast">
+    <span class="toast-bolt">⚡</span>
+    <span id="toast-msg">OK</span>
+  </div>
+
+  <script type="module" src="app.js?v=20261104.1"></script>
+</body>
+</html>

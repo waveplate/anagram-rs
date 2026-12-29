@@ -1,0 +1,103 @@
+name: Release wheels
+
+on:
+  push:
+    tags: ['v*']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  wheels:
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x86_64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-gnu
+            compatibility: '2014'
+          - name: linux-arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-gnu
+            compatibility: '2014'
+          - name: musl-x86_64
+            runner: ubuntu-24.04
+            target: x86_64-unknown-linux-musl
+            compatibility: musllinux_1_2
+          - name: musl-arm64
+            runner: ubuntu-24.04-arm
+            target: aarch64-unknown-linux-musl
+            compatibility: musllinux_1_2
+          - name: macos-intel
+            runner: macos-15-intel
+            target: x86_64-apple-darwin
+          - name: macos-arm64
+            runner: macos-15
+            target: aarch64-apple-darwin
+          - name: windows-x64
+            runner: windows-2025
+            target: x86_64-pc-windows-msvc
+            architecture: x64
+          - name: windows-x86
+            runner: windows-2025
+            target: i686-pc-windows-msvc
+            architecture: x86
+          - name: windows-arm64
+            runner: windows-11-arm
+            target: aarch64-pc-windows-msvc
+            architecture: arm64
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        if: matrix.compatibility != 'musllinux_1_2'
+        with:
+          python-version: '3.14'
+          architecture: ${{ matrix.architecture }}
+      - name: Build wheel
+        uses: PyO3/maturin-action@e83996d129638aa358a18fbd1dfb82f0b0fb5d3b # v1.51.0
+        with:
+          maturin-version: v1.10.2
+          rust-toolchain: stable
+          target: ${{ matrix.target }}
+          manylinux: ${{ matrix.compatibility }}
+          args: --release --locked --out dist
+      - name: Test the installed wheel
+        if: matrix.compatibility != 'musllinux_1_2'
+        shell: bash
+        run: |
+          python -m pip install pytest dist/*.whl
+          python -m pytest -q
+      - name: Test the installed wheel on Alpine
+        if: matrix.compatibility == 'musllinux_1_2'
+        run: |
+          docker run --rm -v "$PWD:/project:ro" -w /tmp python:3.14-alpine sh -ec '
+            python -m pip install pytest /project/dist/*.whl
+            python -m pytest -q /project/tests -o cache_dir=/tmp/pytest-cache
+          '
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: wheels-${{ matrix.name }}
+          path: dist/*.whl
+          if-no-files-found: error
+
+  source:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+      - uses: actions/setup-python@ece7cb06caefa5fff74198d8649806c4678c61a1 # v6
+        with:
+          python-version: '3.14'
+      - name: Build and test the source distribution
+        run: |
+          python -m pip install maturin==1.10.2 pytest
+          maturin sdist --out dist
+          python -m pip install dist/*.tar.gz
+          python -m pytest -q
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: source
+          path: dist/*.tar.gz
+          if-no-files-found: error

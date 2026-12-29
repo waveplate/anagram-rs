@@ -1,0 +1,22 @@
+[build-system]
+requires = ["maturin>=1.10.2,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "anagram_rs"
+version = "0.1.0"
+description = "A high-performance multi-word anagram solver in Rust."
+readme = "README.md"
+requires-python = ">=3.8"
+license = "MIT OR Apache-2.0"
+license-files = ["LICENSE-MIT", "LICENSE-APACHE"]
+dependencies = []
+
+[project.urls]
+Repository = "https://github.com/waveplate/anagram-rs"
+Releases = "https://github.com/waveplate/anagram-rs/releases"
+
+[tool.maturin]
+features = ["python", "linguistic", "pyo3/abi3-py38"]
+exclude = [{ path = "web/**", format = "sdist" }]
+strip = true

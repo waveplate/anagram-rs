@@ -1,0 +1,49 @@
+[package]
+name = "anagram-rs"
+version = "0.1.0"
+edition = "2024"
+description = "A high-performance multi-word anagram solver in Rust with Python bindings."
+license = "MIT OR Apache-2.0"
+repository = "https://github.com/waveplate/anagram-rs"
+readme = "README.md"
+keywords = ["anagram", "solver", "rust", "python", "performance"]
+categories = ["algorithms", "text-processing"]
+
+[lib]
+name = "anagram_rs"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "anagram"
+path = "src/main.rs"
+
+[dependencies]
+pyo3 = { version = "0.28", features = ["extension-module"], optional = true }
+regex = "1.11"
+anyhow = "1.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+dashmap = "6.1"
+ahash = "0.8"
+clap = { version = "4.5", features = ["derive"], optional = true }
+itertools = "0.14"
+
+# WASM dependencies
+wasm-bindgen = { version = "0.2", optional = true }
+serde-wasm-bindgen = { version = "0.6", optional = true }
+js-sys = { version = "0.3", optional = true }
+web-sys = { version = "0.3", features = ["console"], optional = true }
+getrandom = { version = "0.3", features = ["wasm_js"], optional = true }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+rayon = "1.10"
+clap = { version = "4.5", features = ["derive"] }
+
+[features]
+default = []
+python = ["dep:pyo3"]
+wasm = ["dep:wasm-bindgen", "dep:serde-wasm-bindgen", "dep:js-sys", "dep:web-sys", "dep:getrandom"]
+linguistic = []
+
+[dev-dependencies]
+

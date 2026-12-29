@@ -1,0 +1,38 @@
+# Rust
+target/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.venv/
+.venv_311/
+build/
+dist/
+*.egg-info/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+# IDEs
+.vscode/
+.idea/
+
+# OS
+.DS_Store
+
+# Local configuration and deployment assets
+.env
+.env.*
+/.benchmarks/
+/bench_comparison.py
+/magaran.py
+/magaran/
+/multiword_anagram_fast/
+/web/pkg/
+/web/dict/google_10k_usa.txt
+/web/dict/google_20k.txt
+/web/dict/ukacd.txt
+/web/dict/usa.txt
+/web/dict/wordsbyfrequency.txt
