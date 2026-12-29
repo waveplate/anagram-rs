@@ -1,6 +1,7 @@
 import pytest
 from anagram_rs import AnagramSolver
 
+
 @pytest.fixture
 def solver():
     words = "binary\nbrains\nrainy\nruns\nany\nin\napple\npeach\nrust\nstar\nfast\nbanana\npear"

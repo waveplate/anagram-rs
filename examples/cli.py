@@ -8,7 +8,9 @@ The argument names are designed to match the 'anagram' binary CLI.
 import argparse
 import sys
 import time
+
 from anagram_rs import AnagramSolver
+
 
 def main():
     parser = argparse.ArgumentParser(description="High-performance Anagram Solver CLI")
@@ -64,7 +66,7 @@ def main():
         solver = AnagramSolver.from_file(path=args.dict)
         init_duration = time.time() - start_init
         print(f"[+] Loaded in {init_duration:.4f}s")
-    except Exception as e:
+    except OSError as e:
         print(f"[!] Error loading dictionary: {e}")
         sys.exit(1)
 
@@ -74,7 +76,7 @@ def main():
             with open(args.freq, "r", encoding="utf-8", errors="ignore") as f:
                 solver.set_freq(f.read())
             print("[+] Frequencies loaded")
-        except Exception as e:
+        except OSError as e:
             print(f"[!] Warning: Could not load frequencies: {e}")
 
     print(f"[*] Solving for: '{args.phrase}'...")
